@@ -1,11 +1,9 @@
-Set-Content -Path "main.py" -Value @"
 import sqlite3
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from pydantic import BaseModel
 
 DB_PATH = "agendix.db"
-
-app = FastAPI(title="AGENDIX API")
 
 
 def init_db():
@@ -22,15 +20,19 @@ def init_db():
         )
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="AGENDIX API", lifespan=lifespan)
+
+
 class AgendamentoCreate(BaseModel):
     cliente: str
     servico: str
     data_hora: str
-
-
-@app.on_event("startup")
-def on_startup():
-    init_db()
 
 
 @app.get("/health")
@@ -40,6 +42,7 @@ def health():
 
 @app.post("/agendamentos", status_code=201)
 def criar_agendamento(item: AgendamentoCreate):
+    init_db()
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.execute(
             "INSERT INTO agendamentos (cliente, servico, data_hora) VALUES (?, ?, ?)",
@@ -51,10 +54,10 @@ def criar_agendamento(item: AgendamentoCreate):
 
 @app.get("/agendamentos")
 def listar_agendamentos():
+    init_db()
     with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             "SELECT id, cliente, servico, data_hora FROM agendamentos ORDER BY id DESC"
         ).fetchall()
     return [dict(row) for row in rows]
-"@
