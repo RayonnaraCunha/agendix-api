@@ -12,7 +12,7 @@ API REST desenvolvida em Python com **FastAPI** e **SQLite** para gerenciamento 
 ## Como executar
 python -m venv venv
 .\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requisitos.txt
 python -m uvicorn main:app --reload
 
 Acesse a documentação interativa em: `http://127.0.0.1:8000/docs`
