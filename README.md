@@ -1,21 +1,25 @@
 # AGENDIX API
 
-API REST desenvolvida em Python com **FastAPI** e **SQLite** para gerenciamento de agendamentos de salões de beleza e barbearias.
+API REST desenvolvida para o gerenciamento de agendamentos em salões de beleza e barbearias, permitindo verificar o status do serviço, cadastrar novos horários e consultar agendamentos registrados.
 
-## Tecnologias
-- Python 3.15
-- FastAPI & Uvicorn
-- Pydantic
-- SQLite
-- Pytest
+## Tecnologias Utilizadas
+- **Linguagem:** Python 3.11+
+- **Framework Web:** FastAPI
+- **Servidor ASGI:** Uvicorn
+- **Validação de Dados:** Pydantic
+- **Banco de Dados:** SQLite (`agendix.db`)
+- **Testes Automatizados:** Pytest e FastAPI `TestClient`
+- **Hospedagem / Implantação:** Render (Web Service Python)
 
-## Como executar
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python -m uvicorn main:app --reload
+---
 
-Acesse a documentação interativa em: `http://127.0.0.1:8000/docs`
-
-## Como rodar os testes
-python -m pytest -v
+## Estrutura do Projeto
+```text
+agendix-api/
+├── main.py                           # Aplicação principal e rotas da API
+├── test_main.py                      # Testes automatizados com Pytest
+├── requisitos.txt                    # Lista de dependências do projeto
+├── TestCasePlan.md                   # Plano e casos de teste
+├── Manual_do_Usuário.pdf             # Guia de utilização da solução
+├── Relatório_de_Utilização_de_IA.pdf # Análise crítica do uso de IA
+└── README.md                         # Documentação técnica
