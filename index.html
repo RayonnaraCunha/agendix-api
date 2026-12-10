@@ -175,3 +175,273 @@
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .btn-refresh:hover {
+      background: var(--border);
+    }
+
+    .feedback {
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .feedback.success {
+      display: block;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #C6E3D2;
+    }
+
+    .feedback.error {
+      display: block;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #F2C6C6;
+    }
+
+    .agendamentos-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .item {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .item-info h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--surface-soft);
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      margin-left: 0.4rem;
+    }
+
+    .item-meta {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+
+    .item-obs {
+      font-size: 0.84rem;
+      color: var(--text);
+      margin-top: 0.45rem;
+      padding-top: 0.45rem;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-delete {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid #E8C5C5;
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-delete:hover {
+      background: var(--danger-bg);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">Estúdio & Barbearia</div>
+      <h1>AGENDIX</h1>
+      <p>Organização de horários, serviços e atendimentos</p>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Novo agendamento</h2>
+        <div id="feedback" class="feedback"></div>
+        <form id="formAgendamento">
+          <div class="form-group">
+            <label for="cliente_nome">Nome do cliente *</label>
+            <input type="text" id="cliente_nome" required placeholder="Ex.: Mariana Silva" />
+          </div>
+
+          <div class="form-group">
+            <label for="cliente_telefone">Telefone / WhatsApp</label>
+            <input type="text" id="cliente_telefone" placeholder="Ex.: (83) 99999-0000" />
+          </div>
+
+          <div class="form-group">
+            <label for="servico">Serviço *</label>
+            <input type="text" id="servico" required placeholder="Ex.: Corte e escova, Barba, Manicure" />
+          </div>
+
+          <div class="form-group">
+            <label for="profissional">Profissional</label>
+            <input type="text" id="profissional" placeholder="Ex.: Ana Paula" />
+          </div>
+
+          <div class="form-group">
+            <label for="data_hora">Data e horário *</label>
+            <input type="datetime-local" id="data_hora" required />
+          </div>
+
+          <div class="form-group">
+            <label for="observacoes">Observações</label>
+            <textarea id="observacoes" placeholder="Preferências ou detalhes do atendimento"></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary">Confirmar agendamento</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="list-header">
+          <h2>Horários marcados</h2>
+          <button type="button" class="btn-refresh" onclick="carregarAgendamentos()">Atualizar agenda</button>
+        </div>
+        <div id="listaAgendamentos" class="agendamentos-lista">
+          <div class="empty">Carregando agendamentos...</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "";
+    const form = document.getElementById("formAgendamento");
+    const listaEl = document.getElementById("listaAgendamentos");
+    const feedbackEl = document.getElementById("feedback");
+
+    function mostrarFeedback(texto, tipo) {
+      feedbackEl.textContent = texto;
+      feedbackEl.className = `feedback ${tipo}`;
+      setTimeout(() => {
+        feedbackEl.className = "feedback";
+      }, 4000);
+    }
+
+    function formatarDataHora(valor) {
+      if (!valor) return "";
+      const data = new Date(valor);
+      if (isNaN(data.getTime())) return valor;
+      return data.toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    async function carregarAgendamentos() {
+      try {
+        const res = await fetch(`${API_URL}/agendamentos`);
+        if (!res.ok) throw new Error("Falha ao carregar agenda.");
+        const dados = await res.json();
+
+        if (!dados.length) {
+          listaEl.innerHTML = `<div class="empty">Nenhum horário agendado no momento.</div>`;
+          return;
+        }
+
+        listaEl.innerHTML = dados.map(item => `
+          <div class="item">
+            <div class="item-info">
+              <h3>
+                ${item.cliente_nome}
+                <span class="badge">${item.servico}</span>
+              </h3>
+              <div class="item-meta">
+                <strong>Horário:</strong> ${formatarDataHora(item.data_hora)}
+                ${item.profissional ? ` • <strong>Profissional:</strong> ${item.profissional}` : ""}
+                ${item.cliente_telefone ? ` • <strong>Tel:</strong> ${item.cliente_telefone}` : ""}
+              </div>
+              ${item.observacoes ? `<div class="item-obs">${item.observacoes}</div>` : ""}
+            </div>
+            <button class="btn-delete" onclick="excluirAgendamento(${item.id})">Cancelar</button>
+          </div>
+        `).join("");
+      } catch (err) {
+        listaEl.innerHTML = `<div class="empty">Erro ao carregar os agendamentos.</div>`;
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        cliente_nome: document.getElementById("cliente_nome").value.trim(),
+        cliente_telefone: document.getElementById("cliente_telefone").value.trim(),
+        servico: document.getElementById("servico").value.trim(),
+        profissional: document.getElementById("profissional").value.trim(),
+        data_hora: document.getElementById("data_hora").value,
+        observacoes: document.getElementById("observacoes").value.trim(),
+        status: "Confirmado"
+      };
+
+      try {
+        const res = await fetch(`${API_URL}/agendamentos`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) throw new Error("Erro ao salvar agendamento.");
+
+        form.reset();
+        mostrarFeedback("Agendamento confirmado com sucesso!", "success");
+        carregarAgendamentos();
+      } catch (err) {
+        mostrarFeedback("Não foi possível salvar o agendamento.", "error");
+      }
+    });
+
+    async function excluirAgendamento(id) {
+      if (!confirm("Deseja cancelar este agendamento?")) return;
+
+      try {
+        const res = await fetch(`${API_URL}/agendamentos/${id}`, {
+          method: "DELETE"
+        });
+        if (!res.ok) throw new Error("Erro ao remover.");
+        mostrarFeedback("Agendamento cancelado.", "success");
+        carregarAgendamentos();
+      } catch (err) {
+        mostrarFeedback("Erro ao cancelar o agendamento.", "error");
+      }
+    }
+
+    carregarAgendamentos();
+  </script>
+</body>
+</html>
