@@ -350,6 +350,21 @@
       }, 4000);
     }
 
+    function esc(texto) {
+      return String(texto ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function mensagemDeErro(res, padrao) {
+      try {
+        const corpo = await res.json();
+        if (typeof corpo.detail === "string") return corpo.detail;
+        if (Array.isArray(corpo.detail)) return "Verifique os campos preenchidos (data e hora no formato correto).";
+      } catch (e) {}
+      return padrao;
+    }
+
     function formatarDataHora(valor) {
       if (!valor) return "";
       const data = new Date(valor);
@@ -378,15 +393,15 @@
           <div class="item">
             <div class="item-info">
               <h3>
-                ${item.cliente_nome}
-                <span class="badge">${item.servico}</span>
+                ${esc(item.cliente_nome)}
+                <span class="badge">${esc(item.servico)}</span>
               </h3>
               <div class="item-meta">
                 <strong>Horário:</strong> ${formatarDataHora(item.data_hora)}
-                ${item.profissional ? ` • <strong>Profissional:</strong> ${item.profissional}` : ""}
-                ${item.cliente_telefone ? ` • <strong>Tel:</strong> ${item.cliente_telefone}` : ""}
+                ${item.profissional ? ` • <strong>Profissional:</strong> ${esc(item.profissional)}` : ""}
+                ${item.cliente_telefone ? ` • <strong>Tel:</strong> ${esc(item.cliente_telefone)}` : ""}
               </div>
-              ${item.observacoes ? `<div class="item-obs">${item.observacoes}</div>` : ""}
+              ${item.observacoes ? `<div class="item-obs">${esc(item.observacoes)}</div>` : ""}
             </div>
             <button class="btn-delete" onclick="excluirAgendamento(${item.id})">Cancelar</button>
           </div>
@@ -416,13 +431,13 @@
           body: JSON.stringify(payload)
         });
 
-        if (!res.ok) throw new Error("Erro ao salvar agendamento.");
+        if (!res.ok) throw new Error(await mensagemDeErro(res, "Erro ao salvar agendamento."));
 
         form.reset();
         mostrarFeedback("Agendamento confirmado com sucesso!", "success");
         carregarAgendamentos();
       } catch (err) {
-        mostrarFeedback("Não foi possível salvar o agendamento.", "error");
+        mostrarFeedback(err.message || "Não foi possível salvar o agendamento.", "error");
       }
     });
 
